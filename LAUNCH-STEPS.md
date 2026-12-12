@@ -85,6 +85,26 @@ buyers can actually get in and pay.
   reaches the Stripe SDK (this sandbox cannot open a direct connection to
   api.stripe.com, so the end-to-end proof is the rehearsal below, from
   Render, which can).
+- ✅ 🤖 Rehearsal fixes, second pass (Sat 2026-12-12): three issues the live
+  test-mode rehearsal surfaced, all fixed + locally verified —
+  (1) **Seller email**: the Sell form's verify step now collects a required
+  Email (basic format check) and stores it on the seller record, so Accounts
+  v2 always has its `contact_email`; sellers with an email already on file
+  (the seeded house seller) keep working without resubmitting.
+  (2) **`payment_method_types` removed**: stripe-node v23 pins API
+  2026-09-30.endive+, which rejects the writable `payment_method_types`
+  parameter (400 `payment_method_types_no_longer_supported`). The SetupIntent
+  now passes `allowed_payment_method_types: ['card']` — Stripe's documented
+  replacement for a fixed card-only set — keeping the card-on-file flow
+  card-only regardless of Dashboard payment-method settings. The winner
+  charge needed no change: it charges a specific saved card
+  (customer + payment_method, off_session + confirm), so no payment-method
+  selection ever happens on that call.
+  (3) **Listing delete**: Sell page Step 3 ("Your listings") lists a seller's
+  own sets by their seller/shop name (the app's seller identity) with a
+  Delete button per listing; `DELETE /api/listings/:id` removes it from the
+  floor + store and refuses (403) when the name doesn't match the listing's
+  seller, and refuses sold listings so order history stays intact.
 - ⏭️ NEXT — test-mode rehearsal 🤖/🟣: redeploy (Render → Manual Deploy,
   since GitHub auto-deploy is not connected), then run the full rehearsal
   on the live test site: test bid → test win → test charge → simulated
