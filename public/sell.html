@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sell With Us — Nailed by Kandi Auction</title>
+<meta name="description" content="List your handmade press-on sets on Nailed by Kandi Auction. Tiered commissions reward your sales volume — from 10% down to 3%.">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="site">
+  <h1>Sell on Nailed by Kandi Auction</h1>
+  <div class="motto">List free. Your commission drops as your sales grow.</div>
+</header>
+<nav class="main">
+  <a href="/">Auction Floor</a>
+  <a href="/sell.html">Sell With Us</a>
+  <a href="/terms.html">Terms</a>
+  <a href="/buyer-rules.html">Buyer Rules</a>
+  <a href="/seller-rules.html">Seller Rules</a>
+</nav>
+
+<div class="wrap">
+  <div id="msg"></div>
+
+  <h2 style="color:var(--rose)">Step 1 — Verify as a seller</h2>
+  <p>Before you can list, you must complete seller verification (ID + bank) through Stripe — that's how you get paid. <span class="note">(Test mode: verification is simulated locally until Stripe Connect is activated at launch.)</span></p>
+  <form class="sell" id="verify-form">
+    <label>Your seller / shop name <input id="v-seller" required></label>
+    <button class="btn gold" type="submit">Verify as a seller (test mode)</button>
+    <div id="v-out" style="margin-top:10px"></div>
+  </form>
+
+  <h2 style="color:var(--rose);margin-top:28px">Step 2 — List a set</h2>
+  <p>Your auction ends at the next Sunday 8:00pm ET close. You set your own starting bid (minimum $1). Leave the title and description blank and we'll write SEO copy for you from your details — or tap the SEO button to preview it first.</p>
+  <form class="sell" id="sell-form">
+    <label>Seller / shop name <input id="s-seller" required></label>
+    <div class="row">
+      <label>Design name (e.g. "Fuchsia Cat-Eye") <input id="s-design" required></label>
+      <label>Design detail (e.g. "3D Orchid & Gold Chrome") <input id="s-detail"></label>
+    </div>
+    <div class="row">
+      <label>Size
+        <select id="s-size"><option>Small</option><option selected>Medium</option><option>Large</option></select></label>
+      <label>Shape
+        <select id="s-shape"><option>Almond</option><option>Square</option><option>Oval</option><option>Stiletto</option><option>Coffin</option><option>Round</option></select></label>
+    </div>
+    <div class="row">
+      <label>Style
+        <select id="s-style"><option>French</option><option>Cat-Eye</option><option>Glam</option><option>Floral</option><option>Chrome</option><option>Matte</option></select></label>
+      <label>Length
+        <select id="s-length"><option>Short</option><option>Medium</option><option>Long</option><option>Extra Long</option></select></label>
+    </div>
+    <div class="row">
+      <label>Starting bid $ (min $1) <input id="s-start" type="number" min="1" step="1" value="5" required></label>
+      <label>Buy Now price $ (optional) <input id="s-buynow" type="number" min="1" step="1" placeholder="e.g. 25"></label>
+    </div>
+    <div class="row">
+      <label>Quantity — how many you have <input id="s-qty" type="number" min="1" step="1" value="1" required></label>
+      <label>Photo URL <input id="s-image" type="url" placeholder="https://…"></label>
+    </div>
+    <label>SEO title <input id="s-title" placeholder="Leave blank — we'll write it for you"></label>
+    <label>Description ("About this set") <textarea id="s-desc" rows="4" placeholder="Leave blank — we'll write it for you"></textarea></label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <button class="btn bid" type="button" id="seo-btn">Write my SEO title &amp; description for me</button>
+      <button class="btn buy" type="submit">Put it on the floor</button>
+    </div>
+    <div id="s-out" style="margin-top:10px"></div>
+  </form>
+
+  <h2 style="color:var(--rose);margin-top:28px">Seller commission tiers</h2>
+  <p>Commission is charged on each sale at your tier, based on your lifetime total sales on Nailed by Kandi Auction before that sale. The more you sell, the less you pay.</p>
+  <table class="tiers">
+    <tr><th>Tier</th><th>Your total sales</th><th>Commission</th><th>You keep</th></tr>
+    <tr><td>Starter</td><td>$1 – $2,500</td><td>10%</td><td>90%</td></tr>
+    <tr><td>Bronze</td><td>$2,500+</td><td>9%</td><td>91%</td></tr>
+    <tr><td>Silver</td><td>$5,000+</td><td>8%</td><td>92%</td></tr>
+    <tr><td>Gold</td><td>$10,000+</td><td>7%</td><td>93%</td></tr>
+    <tr><td>Platinum</td><td>$20,000+</td><td>6%</td><td>94%</td></tr>
+    <tr><td>Diamond</td><td>$40,000+</td><td>5%</td><td>95%</td></tr>
+    <tr><td>Elite</td><td>$80,000+</td><td>4%</td><td>96%</td></tr>
+    <tr><td>Royal</td><td>$150,000+</td><td>3%</td><td>97%</td></tr>
+  </table>
+</div>
+
+<footer class="site">Nailed by Kandi Auction · <a href="https://nailedbykandi.com">nailedbykandi.com</a></footer>
+<script src="/sell.js"></script>
+</body>
+</html>
