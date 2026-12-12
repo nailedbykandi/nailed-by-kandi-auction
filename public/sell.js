@@ -13,7 +13,7 @@ async function runVerify() {
   if (d.verified) {
     // Demo mode (no Stripe keys) verifies locally/simulated; test mode only
     // reaches this line when Stripe itself reported the capabilities active.
-    return out('v-out', `${d.demo ? 'Verified (demo mode — simulated).' : 'Verified with Stripe (test mode).'} ${tier} You can list now.`, true);
+    return out('v-out', `${d.demo ? 'Verified (demo mode — simulated).' : `Verified with Stripe (${d.testMode ? 'test mode' : 'live mode'}).`} ${tier} You can list now.`, true);
   }
   // Not verified yet: Stripe still needs ID + bank on its hosted page. The
   // onboarding URL is single-purpose — remember the seller name so the
