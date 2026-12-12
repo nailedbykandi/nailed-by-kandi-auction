@@ -4,7 +4,9 @@
  * Zero-dependency Node server: static frontend + JSON API.
  * Run:  npm start        (or: node server.js)   ->  http://localhost:3000
  * Env:  PORT (default 3000), STRIPE_SECRET_KEY / STRIPE_PUBLISHABLE_KEY
- *       (TEST keys only — see lib/stripe.js; live keys are refused).
+ *       (TEST keys only — see lib/stripe.js; live keys are refused),
+ *       DATABASE_URL (optional — when set, state persists in Postgres
+ *       instead of data/db.json; see lib/store.js).
  *
  * Rules baked in (Kandace, Sat 2026-12-12):
  *  - Kandace's sets: $5 starting bids, $25 Buy Now with FREE shipping.
@@ -124,7 +126,7 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/health' && req.method === 'GET') {
     return json(res, 200, { ok: true, service: 'nailed-by-kandi-auction' });
   }
-  const db = store.load();
+  const db = await store.load();
   const now = new Date();
 
   try {
@@ -362,7 +364,22 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => {
-  console.log(`Nailed by Kandi Auction (public build) listening on http://localhost:${PORT}`);
-  console.log(`Payments: ${stripe.demoMode ? 'DEMO MODE (no Stripe keys — simulated)' : 'Stripe TEST MODE'}`);
-});
+async function start() {
+  if (process.env.DATABASE_URL) {
+    // Fail closed: with DATABASE_URL set, local files are NOT a fallback —
+    // Render wipes them on restart, so booting on them would silently lose
+    // bids/orders. Refuse to start if Postgres can't be reached.
+    try {
+      await store.init();
+      console.log('Storage: Postgres via DATABASE_URL (app_state) — state loaded.');
+    } catch (err) {
+      console.error(`FATAL: DATABASE_URL is set but Postgres is unreachable — refusing to start on local files (bids/orders would be lost on restart). ${err && err.message || err}`);
+      process.exit(1);
+    }
+  }
+  server.listen(PORT, () => {
+    console.log(`Nailed by Kandi Auction (public build) listening on http://localhost:${PORT}`);
+    console.log(`Payments: ${stripe.demoMode ? 'DEMO MODE (no Stripe keys — simulated)' : 'Stripe TEST MODE'}`);
+  });
+}
+start();
