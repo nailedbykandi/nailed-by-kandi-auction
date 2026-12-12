@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nailed by Kandi Auction — Handmade Press-On Nail Auctions</title>
+<meta name="description" content="Bid on one-of-a-kind handmade press-on nail sets, or Buy Now for $25 with free shipping. Auctions end every Sunday at 8:00pm ET.">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="site">
+  <h1>Nailed by Kandi Auction</h1>
+  <div class="motto">One-of-a-kind handmade press-on sets — when a set sells, it's gone for good.</div>
+</header>
+<nav class="main">
+  <a href="/">Auction Floor</a>
+  <a href="/sell.html">Sell With Us</a>
+  <a href="/terms.html">Terms</a>
+  <a href="/buyer-rules.html">Buyer Rules</a>
+  <a href="/seller-rules.html">Seller Rules</a>
+</nav>
+<div class="testmode" id="testmode-banner" hidden>TEST MODE — this is the launch build being tested. No real cards are charged and no real money moves yet.</div>
+
+<div class="wrap">
+  <section class="filters">
+    <h2>Find your set</h2>
+    <input type="search" id="q" placeholder="Search sets or sellers…">
+    <div id="facets"></div>
+    <div class="showing" id="showing"></div>
+  </section>
+  <section class="grid" id="grid"></section>
+  <p class="note" id="empty" hidden>No sets match your picks. <a href="#" id="clear">Clear all filters</a></p>
+</div>
+
+<dialog id="detail">
+  <img id="d-img" alt="">
+  <div class="body">
+    <h2 id="d-title" style="margin-top:0;color:var(--rose)"></h2>
+    <p class="meta" id="d-meta"></p>
+    <p id="d-desc"></p>
+    <p id="d-link"></p>
+    <p class="price" id="d-price"></p>
+    <p id="d-countdown" class="meta"></p>
+    <div id="d-msg"></div>
+    <label>Your name <input id="d-name" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:8px"></label>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <input id="d-bid" type="number" min="1" step="1" placeholder="Your bid $" style="width:130px;padding:8px;border:1px solid var(--line);border-radius:8px">
+      <button class="btn bid" id="d-bidbtn">Place bid</button>
+      <button class="btn buy" id="d-buybtn">Buy Now</button>
+      <button class="btn gold" id="d-close">Close</button>
+    </div>
+    <p class="note">A card on file is required to bid. Auction wins add $4.95 shipping; Buy Now on nail sets ships FREE. Auctions close Sundays at 8:00pm ET.</p>
+  </div>
+</dialog>
+
+<footer class="site">
+  Nailed by Kandi Auction · A Nailed by Kandi marketplace · <a href="https://nailedbykandi.com">nailedbykandi.com</a>
+</footer>
+<script src="/app.js"></script>
+</body>
+</html>
