@@ -27,6 +27,7 @@
   <p>Before you can list, you must complete seller verification (ID + bank) through Stripe — that's how you get paid. <span class="note">(Test mode: verification is simulated locally until Stripe Connect is activated at launch.)</span></p>
   <form class="sell" id="verify-form">
     <label>Your seller / shop name <input id="v-seller" required></label>
+    <label>Email — Stripe uses this for your verification and payout notices <input id="v-email" type="email" required placeholder="you@example.com"></label>
     <button class="btn gold" type="submit">Verify as a seller (test mode)</button>
     <div id="v-out" style="margin-top:10px"></div>
   </form>
@@ -66,6 +67,15 @@
       <button class="btn buy" type="submit">Put it on the floor</button>
     </div>
     <div id="s-out" style="margin-top:10px"></div>
+  </form>
+
+  <h2 style="color:var(--rose);margin-top:28px">Step 3 — Your listings</h2>
+  <p>See the sets you've put on the floor and take one down. Enter the same seller / shop name you listed under — you can only delete your own listings.</p>
+  <form class="sell" id="mine-form">
+    <label>Seller / shop name <input id="m-seller" required></label>
+    <button class="btn bid" type="submit">Show my listings</button>
+    <div id="m-out" style="margin-top:10px"></div>
+    <div id="m-list" style="margin-top:10px"></div>
   </form>
 
   <h2 style="color:var(--rose);margin-top:28px">Seller commission tiers</h2>
