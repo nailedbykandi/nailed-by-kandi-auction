@@ -55,9 +55,23 @@ buyers can actually get in and pay.
   `application_fee_amount` = the seller's locked tier commission,
   `transfer_data.destination` = the seller's Connect account; the order
   records the PaymentIntent/charge IDs;
-  (c) seller gate: Express account created via API (manual payout schedule
-  — that is the hold) + `accountLinks` onboarding URL; verification =
-  Stripe reporting `charges_enabled && payouts_enabled`;
+  (c) seller gate: connected account created via the **Accounts v2 API**
+  (`stripe.v2.core.accounts.create` — the new Connect platform rejects v1
+  account creation; fixed during the rehearsal Sat 2026-12-12) as a
+  recipient-configuration account: `contact_email` from the seller record
+  (REQUIRED with the recipient configuration — a seller record with no
+  email now fails verification with a clear message), `identity.country`
+  US, Express dashboard, `defaults.responsibilities` fees + losses
+  collectors both `application` (matching the saved platform profile), and
+  the `stripe_balance.stripe_transfers` capability requested (which also
+  auto-requests `stripe_balance.payouts`). Onboarding link via Account
+  Links v2 (`use_case` hash). The payout HOLD is the Balance Settings API:
+  payout schedule set to `manual` on the seller's account at verify time
+  (Accounts v2 has no payout-schedule field; if the hold can't be set,
+  onboarding fails closed rather than letting Stripe's default daily
+  payouts run). Verification (the listing gate) = v2 capability check:
+  `stripe_transfers` AND `payouts` statuses both `active` and no past-due
+  requirement — v2 accounts have no `charges_enabled`/`payouts_enabled`;
   (d) no-scan auto-cancel: full refund with `reverse_transfer` +
   `refund_application_fee`, so the held transfer and the commission are
   clawed back too;
@@ -122,6 +136,7 @@ buyers can actually get in and pay.
 - Stripe wiring finished (see Step 2): `stripe` package added, all
   `lib/stripe.js` stubs replaced with real test-mode Connect calls
   (SetupIntent card-on-file, destination-charge winner charge with tier
-  commission, Express onboarding via account links, full refund with
-  transfer reversal, payout release), locally verified in demo mode and
-  with a dummy test key.
+  commission, seller onboarding via Accounts v2 + Account Links v2 with a
+  Balance-Settings manual-payout hold, full refund with transfer
+  reversal, payout release), locally verified in demo mode and with a
+  dummy test key.
