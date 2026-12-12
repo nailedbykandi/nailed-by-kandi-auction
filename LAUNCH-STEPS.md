@@ -105,6 +105,49 @@ buyers can actually get in and pay.
   Delete button per listing; `DELETE /api/listings/:id` removes it from the
   floor + store and refuses (403) when the name doesn't match the listing's
   seller, and refuses sold listings so order history stays intact.
+- ✅ 🤖 Rehearsal fixes, third pass (Sat 2026-12-12): three more defects the
+  live rehearsal exposed, all fixed + locally verified —
+  (1) **Seller verification is real in test mode now**: the verify endpoint
+  used to ignore the Accounts v2 result and mark every seller verified
+  ("simulated"). It now sets `stripeVerified` from Stripe's actual
+  capability check (`link.verified` — forced-true is gone), returns the
+  hosted onboarding URL (`onboardingUrl`), and the Sell page renders a
+  "Continue Stripe verification" link when Stripe still needs ID + bank,
+  then auto-re-checks status on the return landing
+  (`sell.html?stripe=return` — the lib re-retrieves the account on every
+  verify call). The listing gate therefore opens only when Stripe reports
+  the `stripe_transfers` + `payouts` capabilities active. Demo mode (no
+  keys) still simulates verification, unchanged.
+  (2) **Buyer card-on-file flow built**: `/api/state` now sends the Stripe
+  publishable key; new `POST /api/buyers/card-setup` returns
+  `{ cardOnFile, setupIntentClientSecret, demo }` from `ensureBidderCard`;
+  `/api/bids` and `/api/buy-now` both require `cardOnFile` in non-demo
+  mode BEFORE proceeding and answer `402 { needsCard: true }` when it's
+  missing (bids previously sailed through because `ensureBidderCard`
+  returned `ok` with no card on file, and Buy Now only failed late inside
+  `chargeWinner` with a bare 500). The floor's listing dialog loads
+  Stripe.js and, on `needsCard`, reveals an inline card form (Elements),
+  confirms the SetupIntent, then automatically retries the original bid /
+  Buy Now. Demo mode unchanged (card simulated on file; the form never
+  appears).
+  (3) **Step 3 delete works in webviews**: the delete handler opened with
+  `window.confirm()`, which embedded/in-app browsers suppress (it returns
+  false without showing anything), so the click silently did nothing and
+  the DELETE never fired. Replaced with an inline two-step confirm on the
+  row ("Delete listing" → "Confirm delete?" / "Cancel") bound by event
+  delegation on the list, and API errors — including non-JSON responses —
+  now render as visible text in the row itself.
+  Verified locally: demo boot (floor 67; demo verify; demo Buy Now
+  $25.00 / $2.50 commission / $22.50 payout; delete 403-for-other-seller
+  and 200-for-owner with the floor returning to 67); a stubbed-SDK harness
+  proving the test-mode verify path trusts Stripe's capability answer
+  (pending → `verified:false` + onboarding URL passthrough, gate closed;
+  active → verified, gate opens) and the card gates (cardless bid and Buy
+  Now → 402 `needsCard`; with a card, bid + Buy Now succeed and the order
+  records the PaymentIntent with the $25.00 / $2.50 / $22.50 split); DOM
+  harnesses driving the real `sell.js` for the inline-confirm delete flow
+  (with `window.confirm` rigged to throw if ever called) and the verify
+  link / `?stripe=return` auto-recheck; live keys still refused.
 - ⏭️ NEXT — test-mode rehearsal 🤖/🟣: redeploy (Render → Manual Deploy,
   since GitHub auto-deploy is not connected), then run the full rehearsal
   on the live test site: test bid → test win → test charge → simulated
