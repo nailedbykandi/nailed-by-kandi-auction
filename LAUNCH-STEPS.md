@@ -35,6 +35,37 @@ buyers can actually get in and pay.
   free database (e.g. Neon Postgres free tier — one more free signup for
   Kandace, Muse wires `DATABASE_URL`). Do NOT take real bids/orders on the
   JSON store.
+- ✅ 🤖 **External database (Neon Postgres)** — wired Sat 2026-12-12:
+  `lib/store.js` is now a dual-backend store switched by one env var.
+  **Design:** one table, `app_state` (id = 1, `doc` JSONB), holding the
+  entire store document (listings / orders / sellers / id counters) —
+  the same shape the JSON file used. On boot with `DATABASE_URL` set the
+  app connects, creates the table if missing, and loads the row into
+  memory; if no row exists it seeds from `data/listings.json` (the same
+  67 sets + house seller the file store seeds) and inserts it. Requests
+  work on deep clones of the in-memory document (identical semantics to
+  the file store's load-per-request), and every existing `store.save()`
+  call site persists the whole document through a serialized write queue,
+  so writes land in call order. **The switch:** `DATABASE_URL` set →
+  Postgres; unset → the original `data/db.json` behavior, byte-for-byte
+  (local/demo unchanged; `pg` is required lazily only in Postgres mode).
+  **Fail closed:** if `DATABASE_URL` is set but Postgres is unreachable
+  at boot, the app logs a clear FATAL error and exits non-zero rather
+  than silently running on local files that Render would wipe. A write
+  failing after boot is logged loudly and the in-memory state stays
+  authoritative while the process runs. Neon needs TLS: if the URL has
+  no `sslmode`, the pool defaults to TLS (an explicit `sslmode` in the
+  URL is respected). `render.yaml` + `.env.example` document the var
+  (`sync: false` — value lives only in the Render dashboard).
+  Verified locally: demo mode without `DATABASE_URL` unchanged (floor
+  67; demo Buy Now $25.00 / $2.50 / $22.50; delete 403/200 flow);
+  unreachable `DATABASE_URL` → exit 1 with the FATAL message; and a full
+  round-trip against a real local Postgres (embedded binaries, test-only
+  rig, since removed): seeded 67 → created a listing (68) → app restart
+  → listing AND the seller's verified status survived, `data/db.json`
+  untouched. Remaining: Kandace creates the free Neon project, Muse sets
+  `DATABASE_URL` in Render, redeploy, and smoke-test a restart on the
+  live service before real bids.
 
 ## Step 2 — Stripe Connect (sandbox TEST mode: account done, wiring done — rehearsal is next)
 - ✅ 🟣 Kandace's part (sandbox): Stripe account created; Connect configured
@@ -177,10 +208,10 @@ buyers can actually get in and pay.
 - Terms / Buyer Rules / Seller Rules pages are drafted in the app
   (`/terms.html`, `/buyer-rules.html`, `/seller-rules.html`) — Kandace reads
   them once before launch; Muse adjusts wording on her word.
-- Swap the JSON file store (`lib/store.js`) for an external free database —
-  REQUIRED on Render free (ephemeral filesystem, no persistent disk; see
-  Step 1). Verify a test bid/order survives a manual service restart before
-  announcing.
+- ~~Swap the JSON file store (`lib/store.js`) for an external free database~~
+  — DONE Sat 2026-12-12 (see "External database (Neon Postgres)" in
+  Step 1). Still to verify on the live service: a test bid/order surviving
+  a manual Render restart once `DATABASE_URL` is set there.
 - Test the full buyer + seller journeys on the deployed test-mode site.
 
 ## Step 6 — Announce 🤝
