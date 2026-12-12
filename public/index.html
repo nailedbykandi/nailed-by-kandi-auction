@@ -49,6 +49,14 @@
       <button class="btn buy" id="d-buybtn">Buy Now</button>
       <button class="btn gold" id="d-close">Close</button>
     </div>
+    <div id="d-cardbox" hidden style="margin-top:12px;border:1px solid var(--line);border-radius:8px;padding:12px;background:#fff">
+      <p style="margin:0 0 8px"><b>Add a card on file</b> — required before you can bid or Buy Now. Your card details go straight to Stripe; they never touch our server.</p>
+      <div id="d-card-element" style="padding:10px;border:1px solid var(--line);border-radius:8px"></div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+        <button class="btn buy" id="d-cardbtn" type="button">Add card on file</button>
+      </div>
+      <p class="note" id="d-card-status" style="margin:8px 0 0"></p>
+    </div>
     <p class="note">A card on file is required to bid. Auction wins add $4.95 shipping; Buy Now on nail sets ships FREE. Auctions close Sundays at 8:00pm ET.</p>
   </div>
 </dialog>
@@ -56,6 +64,7 @@
 <footer class="site">
   Nailed by Kandi Auction · A Nailed by Kandi marketplace · <a href="https://nailedbykandi.com">nailedbykandi.com</a>
 </footer>
+<script src="https://js.stripe.com/v3/"></script>
 <script src="/app.js"></script>
 </body>
 </html>
