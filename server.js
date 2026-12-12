@@ -263,7 +263,8 @@ const server = http.createServer(async (req, res) => {
       const link = await stripe.createSellerOnboardingLink(seller);
       // TEST MODE ONLY: onboarding is simulated. At launch this endpoint must
       // redirect to the Stripe-hosted onboarding URL and verification is only
-      // marked when Stripe reports charges_enabled && payouts_enabled.
+      // marked when Stripe reports the Accounts v2 recipient capabilities
+      // (stripe_transfers + payouts) active — see lib/stripe.js.
       seller.stripeVerified = true;
       store.save(db);
       return json(res, 200, { ok: true, testMode: stripe.testMode, note: link.note, seller: { name: seller.name, stripeVerified: seller.stripeVerified, ...tierFor(seller.totalSales), totalSales: seller.totalSales } });
