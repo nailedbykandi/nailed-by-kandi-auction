@@ -148,7 +148,7 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, {
         listings, total, showing: listings.length, facets,
         commissionTiers: COMMISSION_TIERS,
-        payments: { testMode: stripe.testMode, demoMode: stripe.demoMode },
+        payments: { testMode: stripe.testMode, demoMode: stripe.demoMode, publishableKey: stripe.publishableKey },
         rules: { buyNowPrice: BUY_NOW_PRICE, kandiStartBid: KANDI_START_BID, minSellerStartBid: MIN_SELLER_START_BID, auctionShipping: AUCTION_SHIPPING },
       });
     }
@@ -164,6 +164,25 @@ const server = http.createServer(async (req, res) => {
       }));
     }
 
+    if (url.pathname === '/api/buyers/card-setup' && req.method === 'POST') {
+      // Buyer card-on-file setup: returns whether this buyer already has a
+      // card with Stripe, plus the SetupIntent client secret the browser
+      // confirms with Stripe.js (card details never touch this server).
+      // Demo mode returns cardOnFile:true (simulated) and no secret.
+      const b = await readBody(req);
+      const name = String(b.name || '').trim();
+      if (!name) return json(res, 400, { error: 'Enter your name first — your card on file is tied to it.' });
+      const card = await stripe.ensureBidderCard(name);
+      return json(res, 200, {
+        ok: true,
+        cardOnFile: Boolean(card.cardOnFile),
+        setupIntentClientSecret: card.setupIntentClientSecret || null,
+        demo: Boolean(card.demo),
+        testMode: stripe.testMode,
+        note: card.note,
+      });
+    }
+
     if (url.pathname === '/api/bids' && req.method === 'POST') {
       const b = await readBody(req);
       const listing = db.listings.find((l) => l.id === Number(b.listingId));
@@ -173,8 +192,12 @@ const server = http.createServer(async (req, res) => {
       if (phase === 'ended') return json(res, 400, { error: 'This auction has ended.' });
       const bidder = String(b.bidder || '').trim();
       if (!bidder) return json(res, 400, { error: 'Enter your name to bid.' });
-      const card = await stripe.ensureBidderCard(bidder); // card on file required to bid
-      if (!card.ok) return json(res, 400, { error: 'A card on file is required to bid.' });
+      // Card on file is required BEFORE bidding. In demo mode ensureBidderCard
+      // returns cardOnFile:true (simulated), so demo behavior is unchanged; in
+      // test mode a cardless bidder gets 402 + needsCard so the browser can
+      // run the Stripe.js card-setup flow and retry (public/app.js).
+      const card = await stripe.ensureBidderCard(bidder);
+      if (!card.ok || !card.cardOnFile) return json(res, 402, { error: 'Add a card on file first — a card must be on file before bidding.', needsCard: true });
       const amount = Number(b.amount);
       const floor = listing.currentBid != null ? listing.currentBid : listing.startBid;
       if (!amount || amount <= floor) return json(res, 400, { error: `Your bid must be more than $${floor.toFixed(2)}.` });
@@ -194,6 +217,12 @@ const server = http.createServer(async (req, res) => {
       if (phaseOf(listing, now) === 'ended') return json(res, 400, { error: 'This set is no longer available.' });
       const buyer = String(b.buyer || '').trim();
       if (!buyer) return json(res, 400, { error: 'Enter your name to buy.' });
+      // Same card-on-file gate as bidding, checked BEFORE the order is
+      // created — previously Buy Now only failed late inside chargeWinner
+      // with a bare 500 and no way for the buyer to fix it. Demo mode:
+      // ensureBidderCard returns cardOnFile:true (simulated), unchanged.
+      const card = await stripe.ensureBidderCard(buyer);
+      if (!card.ok || !card.cardOnFile) return json(res, 402, { error: 'Add a card on file first — a card must be on file before buying.', needsCard: true });
       const order = await createOrder(db, { listing, buyer, amount: listing.buyNowPrice, purchaseType: 'buy_now' });
       listing.status = 'sold';
       listing.quantity = Math.max(0, (listing.quantity || 1) - 1);
@@ -297,13 +326,19 @@ const server = http.createServer(async (req, res) => {
         return json(res, 400, { error: 'Email is required — Stripe needs a contact email on your seller record to verify you (ID + bank) and pay you.' });
       }
       const link = await stripe.createSellerOnboardingLink(seller);
-      // TEST MODE ONLY: onboarding is simulated. At launch this endpoint must
-      // redirect to the Stripe-hosted onboarding URL and verification is only
-      // marked when Stripe reports the Accounts v2 recipient capabilities
-      // (stripe_transfers + payouts) active — see lib/stripe.js.
-      seller.stripeVerified = true;
+      // Verification status comes from Stripe, never from us. DEMO mode (no
+      // keys): onboarding is simulated, so the seller is marked verified
+      // locally. TEST mode: createSellerOnboardingLink ran the real Accounts
+      // v2 path, and the seller is verified ONLY when Stripe's capability
+      // check reports stripe_transfers + payouts active (link.verified).
+      // Otherwise the response carries link.url so the seller can finish
+      // Stripe's hosted onboarding (ID + bank) and re-run this call — the
+      // lib re-retrieves the account on every call, so status stays live.
+      // (The account-ID mutation inside createSellerOnboardingLink is
+      // persisted by this store.save.)
+      seller.stripeVerified = link.demo ? true : Boolean(link.verified);
       store.save(db);
-      return json(res, 200, { ok: true, testMode: stripe.testMode, note: link.note, seller: { name: seller.name, email: seller.email, stripeVerified: seller.stripeVerified, ...tierFor(seller.totalSales), totalSales: seller.totalSales } });
+      return json(res, 200, { ok: true, testMode: stripe.testMode, demo: Boolean(link.demo), verified: seller.stripeVerified, onboardingUrl: link.url || null, note: link.note, seller: { name: seller.name, email: seller.email, stripeVerified: seller.stripeVerified, ...tierFor(seller.totalSales), totalSales: seller.totalSales } });
     }
 
     if (url.pathname === '/api/orders' && req.method === 'GET') {
