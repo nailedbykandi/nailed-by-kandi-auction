@@ -63,9 +63,14 @@ buyers can actually get in and pay.
   round-trip against a real local Postgres (embedded binaries, test-only
   rig, since removed): seeded 67 → created a listing (68) → app restart
   → listing AND the seller's verified status survived, `data/db.json`
-  untouched. Remaining: Kandace creates the free Neon project, Muse sets
-  `DATABASE_URL` in Render, redeploy, and smoke-test a restart on the
-  live service before real bids.
+  untouched. **LIVE + SMOKE-TESTED Sat 2026-12-12 ~17:20 ET:** Neon project
+  created (free), `DATABASE_URL` set in Render, code pushed to GitHub
+  (22 files), redeployed — boot log "Storage: Postgres via DATABASE_URL
+  (app_state) — state loaded." A test seller completed Stripe test-mode
+  onboarding and created a listing (floor 67 → 68); after a second full
+  redeploy/restart the floor still showed 68 — listings now survive
+  restarts. The "SMOKE TEST" listing was deleted the same evening —
+  floor verified back to exactly 67 of 67 sets.
 
 ## Step 2 — Stripe Connect (sandbox TEST mode: account done, wiring done — rehearsal is next)
 - ✅ 🟣 Kandace's part (sandbox): Stripe account created; Connect configured
@@ -189,6 +194,15 @@ buyers can actually get in and pay.
   decision after the rehearsal.** This build refuses live keys until then.
 
 ## Step 3 — Shipping labels 🤝
+- ✅ **Pirate Ship account LIVE Sat 2026-12-12 ~17:46 ET** (free plan, no
+  monthly fees, NO payment method added — labels are paid per label when
+  printed). Account under NailedbyKandiLLC@gmail.com (login saved), email
+  verified, ship-from/return address saved as Kandace's Easley SC address
+  (entered and approved by Kandace herself). The ship-from Company field
+  was set to "Nailed by Kandi" Sat evening at her request (verified on
+  the saved entry); Account Settings has no company field at all. Pirate Ship has no live API
+  for automatic label creation (CSV/manual in their dashboard), so the
+  win-flow wiring below stays manual-assist for launch.
 - Pick the label provider (e.g. USPS via a label API) for the prepaid $4.95
   labels and tracking-scan feed that drives the 3-day no-scan auto-cancel and
   the delivery-scan → 3-day inspection → payout flow.
@@ -206,8 +220,9 @@ buyers can actually get in and pay.
 
 ## Step 5 — Pre-launch checks 🤖
 - Terms / Buyer Rules / Seller Rules pages are drafted in the app
-  (`/terms.html`, `/buyer-rules.html`, `/seller-rules.html`) — Kandace reads
-  them once before launch; Muse adjusts wording on her word.
+  (`/terms.html`, `/buyer-rules.html`, `/seller-rules.html`) — ✅ READ by
+  Kandace Sat 2026-12-12 ~17:52 ET; no wording changes requested. Muse
+  adjusts wording on her word if she asks later.
 - ~~Swap the JSON file store (`lib/store.js`) for an external free database~~
   — DONE Sat 2026-12-12 (see "External database (Neon Postgres)" in
   Step 1). Still to verify on the live service: a test bid/order surviving
