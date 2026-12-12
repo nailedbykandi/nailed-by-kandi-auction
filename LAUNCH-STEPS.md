@@ -6,8 +6,9 @@ Kandace created the **Render account** and the **GitHub account
 `nailedbykandi`** (repo `nailed-by-kandi-auction`); code push waits on her
 fine-grained access token. Domain decided: **auction.nailedbykandi.com** —
 a free subdomain of the domain she already owns; the Shopify store keeps
-nailedbykandi.com untouched. Nothing is deployed yet and no money has been
-spent. Monday Dec 14's bidding opening stays a **private test inside Muse**
+nailedbykandi.com untouched. The app is deployed on Render's free plan at
+auction.nailedbykandi.com in TEST MODE and no money has been spent.
+Monday Dec 14's bidding opening stays a **private test inside Muse**
 — do not announce the auction publicly until the steps below are done and
 buyers can actually get in and pay.
 
@@ -35,24 +36,47 @@ buyers can actually get in and pay.
   Kandace, Muse wires `DATABASE_URL`). Do NOT take real bids/orders on the
   JSON store.
 
-## Step 2 — Stripe Connect activation 🟣 (Kandace only — ID + bank)
-This is the step only Kandace can do, on Stripe's own pages:
-1. Create the Stripe account for Nailed by Kandi (or sign in if one exists) and
-   complete business details.
-2. Complete identity verification (government ID) and add the bank account
-   payouts should land in.
-3. In the Stripe dashboard, enable **Connect** for the platform.
-4. Create restricted API keys. Start with **TEST keys** (`sk_test_…`).
-- 🤖 Muse then: sets `STRIPE_SECRET_KEY` / `STRIPE_PUBLISHABLE_KEY` /
-  `STRIPE_CONNECT_CLIENT_ID` / `STRIPE_WEBHOOK_SECRET` in the host's env
-  settings, runs `npm install stripe`, and replaces the TODO stubs in
-  `lib/stripe.js` (card-on-file SetupIntent, winner charge with the tier
-  commission as `application_fee_amount`, Connect Express onboarding links,
-  refunds, payout release).
-- 🟣 Kandace completes one real seller onboarding herself (her own Connect
-  account) so her 67 sets can take real payments.
-- 🤖 Muse runs a full test-mode rehearsal: test bid → test win → test charge →
-  simulated scan/inspection → payout math checked against the tier table.
+## Step 2 — Stripe Connect (sandbox TEST mode: account done, wiring done — rehearsal is next)
+- ✅ 🟣 Kandace's part (sandbox): Stripe account created; Connect configured
+  as a marketplace — "You collect payments and pay recipients" (destination
+  charges, application fees, Express accounts with Stripe-hosted
+  onboarding). A test secret key ("Render - nailed-by-kandi-auction") and
+  the test publishable key are set in the Render env, and the deploy log
+  prints "Payments: Stripe TEST MODE". There is **no Connect client ID**
+  (`ca_…`) in this setup — seller onboarding uses API-created Express
+  accounts + account links, no OAuth flow. `STRIPE_WEBHOOK_SECRET` is still
+  unset (for when the webhook endpoint is registered).
+- ✅ 🤖 Muse's wiring (Sat 2026-12-12): `stripe` npm package added and
+  every stub in `lib/stripe.js` implemented for real —
+  (a) card-on-file: bidder Customer (metadata-matched) + SetupIntent with
+  `usage: off_session` (card details are collected by Stripe.js in the
+  browser; they never touch this server);
+  (b) winner charge: off-session **destination charge** —
+  `application_fee_amount` = the seller's locked tier commission,
+  `transfer_data.destination` = the seller's Connect account; the order
+  records the PaymentIntent/charge IDs;
+  (c) seller gate: Express account created via API (manual payout schedule
+  — that is the hold) + `accountLinks` onboarding URL; verification =
+  Stripe reporting `charges_enabled && payouts_enabled`;
+  (d) no-scan auto-cancel: full refund with `reverse_transfer` +
+  `refund_application_fee`, so the held transfer and the commission are
+  clawed back too;
+  (e) payout release: after delivery scan + the 3-day inspection window,
+  the sweep creates a payout on the seller's Connect account for exactly
+  that order's (payout + shipping) amount. All charge/refund/payout calls
+  carry per-order idempotency keys so sweep retries are safe.
+  Verified locally: live keys are refused, demo mode (no keys) is
+  unchanged, floor/filters/Buy Now demo path pass, and with a dummy
+  `sk_test_` key the app boots in Stripe TEST MODE and the onboarding call
+  reaches the Stripe SDK (this sandbox cannot open a direct connection to
+  api.stripe.com, so the end-to-end proof is the rehearsal below, from
+  Render, which can).
+- ⏭️ NEXT — test-mode rehearsal 🤖/🟣: redeploy (Render → Manual Deploy,
+  since GitHub auto-deploy is not connected), then run the full rehearsal
+  on the live test site: test bid → test win → test charge → simulated
+  scan/inspection → payout math checked against the tier table. Kandace
+  completes one test seller onboarding herself (her own Express account)
+  so her 67 sets can take test payments.
 - **Going live with real keys (`sk_live_…`) is a separate, explicit Kandace
   decision after the rehearsal.** This build refuses live keys until then.
 
@@ -95,3 +119,9 @@ This is the step only Kandace can do, on Stripe's own pages:
   Buy-Now-before-bidding state, Sunday 8:00pm ET closes, quantity,
   commission tiers, seller Sell form with auto-SEO, Stripe TEST-MODE scaffold
   with TODO markers, and draft Terms/Buyer/Seller rules.
+- Stripe wiring finished (see Step 2): `stripe` package added, all
+  `lib/stripe.js` stubs replaced with real test-mode Connect calls
+  (SetupIntent card-on-file, destination-charge winner charge with tier
+  commission, Express onboarding via account links, full refund with
+  transfer reversal, payout release), locally verified in demo mode and
+  with a dummy test key.
