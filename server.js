@@ -255,11 +255,47 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { ok: true, listing: publicListing(db, listing, now) });
     }
 
+    if (url.pathname.startsWith('/api/listings/') && req.method === 'DELETE') {
+      // Seller deletes one of their OWN listings (Sell page, Step 3). The
+      // app's seller identity is the seller/shop name — the same name the
+      // verify + listing flows use — so the name in the request body must
+      // match the listing's seller exactly.
+      const id = Number(url.pathname.slice('/api/listings/'.length));
+      const b = await readBody(req);
+      const sellerName = String(b.seller || '').trim();
+      const idx = db.listings.findIndex((l) => l.id === id);
+      if (idx === -1) return json(res, 404, { error: 'Listing not found.' });
+      const listing = db.listings[idx];
+      if (!sellerName || listing.seller !== sellerName) {
+        return json(res, 403, { error: 'You can only delete your own listings — the seller name must match the listing\'s seller exactly.' });
+      }
+      if (listing.status === 'sold') {
+        return json(res, 400, { error: 'This listing has sold — it stays on the record for the order history.' });
+      }
+      db.listings.splice(idx, 1);
+      store.save(db);
+      return json(res, 200, { ok: true, deleted: id });
+    }
+
     if (url.pathname === '/api/sellers/verify' && req.method === 'POST') {
       const b = await readBody(req);
       const sellerName = String(b.seller || '').trim();
       if (!sellerName) return json(res, 400, { error: 'Seller name is required.' });
       const seller = store.getSeller(db, sellerName);
+      // Email is REQUIRED for new sellers: Stripe Accounts v2 needs a
+      // contact_email on the seller record to create the connected account
+      // (lib/stripe.js createSellerOnboardingLink). Sellers who already have
+      // an email on file (e.g. the seeded house seller) keep working without
+      // resubmitting it.
+      const email = String(b.email || '').trim();
+      if (email) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          return json(res, 400, { error: 'That email doesn\'t look right — enter the email Stripe should use for your seller verification and payouts.' });
+        }
+        seller.email = email;
+      } else if (!seller.email) {
+        return json(res, 400, { error: 'Email is required — Stripe needs a contact email on your seller record to verify you (ID + bank) and pay you.' });
+      }
       const link = await stripe.createSellerOnboardingLink(seller);
       // TEST MODE ONLY: onboarding is simulated. At launch this endpoint must
       // redirect to the Stripe-hosted onboarding URL and verification is only
@@ -267,7 +303,7 @@ const server = http.createServer(async (req, res) => {
       // (stripe_transfers + payouts) active — see lib/stripe.js.
       seller.stripeVerified = true;
       store.save(db);
-      return json(res, 200, { ok: true, testMode: stripe.testMode, note: link.note, seller: { name: seller.name, stripeVerified: seller.stripeVerified, ...tierFor(seller.totalSales), totalSales: seller.totalSales } });
+      return json(res, 200, { ok: true, testMode: stripe.testMode, note: link.note, seller: { name: seller.name, email: seller.email, stripeVerified: seller.stripeVerified, ...tierFor(seller.totalSales), totalSales: seller.totalSales } });
     }
 
     if (url.pathname === '/api/orders' && req.method === 'GET') {
