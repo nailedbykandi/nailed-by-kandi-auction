@@ -1,5 +1,5 @@
 'use strict';
-const state = { q: '', size: '', style: '', shape: '', length: '', current: null };
+const state = { q: '', size: '', style: '', shape: '', length: '', current: null, payments: { testMode: false, demoMode: false, publishableKey: '' } };
 const $ = (id) => document.getElementById(id);
 
 function fmtET(iso) {
@@ -12,6 +12,7 @@ async function load() {
   for (const k of ['size', 'style', 'shape', 'length']) if (state[k]) params.set(k, state[k]);
   const r = await fetch('/api/state?' + params.toString());
   const data = await r.json();
+  if (data.payments) state.payments = data.payments;
   if (data.payments && (data.payments.testMode || data.payments.demoMode)) $('testmode-banner').hidden = false;
   renderFacets(data.facets);
   renderGrid(data);
@@ -93,6 +94,9 @@ function openDetail(l) {
   $('d-bidbtn').disabled = l.phase !== 'open';
   $('d-buybtn').disabled = l.phase === 'ended';
   $('d-msg').innerHTML = '';
+  $('d-cardbox').hidden = true;
+  $('d-card-status').textContent = '';
+  cardFlow.pending = null;
   $('detail').showModal();
 }
 
@@ -101,22 +105,113 @@ function msg(html, ok) {
 }
 
 $('d-close').onclick = () => $('detail').close();
-$('d-bidbtn').onclick = async () => {
+
+// ---- Buyer card-on-file (Stripe.js + SetupIntent) ----
+// The server gates /api/bids and /api/buy-now with 402 { needsCard: true }
+// when the buyer has no card with Stripe (test mode only — demo mode
+// simulates the card, so this flow never appears there). On needsCard we
+// reveal the inline card form, fetch the SetupIntent client secret for the
+// entered name from /api/buyers/card-setup, confirm it with Stripe.js
+// (card details go straight to Stripe), then retry the original action.
+const cardFlow = { stripe: null, elements: null, el: null, clientSecret: null, secretFor: '', pending: null };
+
+async function fetchCardSetup(name) {
+  const r = await fetch('/api/buyers/card-setup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'Could not start card setup.');
+  return d;
+}
+
+function mountCardElement() {
+  if (cardFlow.stripe) return true;
+  if (!window.Stripe || !state.payments.publishableKey) return false;
+  cardFlow.stripe = window.Stripe(state.payments.publishableKey);
+  cardFlow.elements = cardFlow.stripe.elements();
+  cardFlow.el = cardFlow.elements.create('card');
+  cardFlow.el.mount('#d-card-element');
+  return true;
+}
+
+function finishCard() {
+  $('d-cardbox').hidden = true;
+  const p = cardFlow.pending;
+  cardFlow.pending = null;
+  if (p) p();
+}
+
+async function promptCard(retry) {
+  const name = $('d-name').value.trim();
+  if (!name) return msg('Enter your name first — your card on file is tied to it.', false);
+  cardFlow.pending = retry;
+  msg('A card on file is required first. Add your card below — we\'ll pick up right where you left off.', false);
+  try {
+    const d = await fetchCardSetup(name);
+    if (d.cardOnFile) return finishCard(); // already on file — just continue
+    cardFlow.clientSecret = d.setupIntentClientSecret;
+    cardFlow.secretFor = name;
+  } catch (err) {
+    return msg(err.message, false);
+  }
+  if (!mountCardElement()) return msg('Card setup is unavailable in this browser right now.', false);
+  $('d-cardbox').hidden = false;
+  $('d-card-status').textContent = 'Test mode: use Stripe\'s test card 4242 4242 4242 4242, any future date, any CVC.';
+}
+
+$('d-cardbtn').onclick = async () => {
+  const name = $('d-name').value.trim();
+  if (!name) { $('d-card-status').textContent = 'Enter your name above first.'; return; }
+  try {
+    if (!cardFlow.clientSecret || cardFlow.secretFor !== name) {
+      // The SetupIntent is per-buyer — (re)fetch if the name changed.
+      const d = await fetchCardSetup(name);
+      if (d.cardOnFile) return finishCard();
+      cardFlow.clientSecret = d.setupIntentClientSecret;
+      cardFlow.secretFor = name;
+    }
+    if (!mountCardElement()) { $('d-card-status').textContent = 'Card setup is unavailable in this browser right now.'; return; }
+    $('d-cardbtn').disabled = true;
+    $('d-card-status').textContent = 'Saving your card with Stripe…';
+    const result = await cardFlow.stripe.confirmCardSetup(cardFlow.clientSecret, {
+      payment_method: { card: cardFlow.el, billing_details: { name } },
+    });
+    $('d-cardbtn').disabled = false;
+    if (result.error) { $('d-card-status').textContent = result.error.message; return; }
+    if (result.setupIntent && result.setupIntent.status === 'succeeded') {
+      msg('Card on file — thank you! Continuing…', true);
+      return finishCard();
+    }
+    $('d-card-status').textContent = 'Card setup did not complete — please try again.';
+  } catch (err) {
+    $('d-cardbtn').disabled = false;
+    $('d-card-status').textContent = err.message;
+  }
+};
+
+async function placeBid() {
   const l = state.current;
   const r = await fetch('/api/bids', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ listingId: l.id, bidder: $('d-name').value, amount: Number($('d-bid').value) }) });
   const d = await r.json();
-  if (!r.ok) return msg(d.error || 'Bid failed.', false);
+  if (!r.ok) {
+    if (d.needsCard) return promptCard(placeBid);
+    return msg(d.error || 'Bid failed.', false);
+  }
   msg(`Bid placed at $${Number($('d-bid').value).toFixed(2)}! You're the high bidder. (Test mode — no card was charged.)`, true);
   load();
-};
-$('d-buybtn').onclick = async () => {
+}
+$('d-bidbtn').onclick = placeBid;
+
+async function buyNow() {
   const l = state.current;
   const r = await fetch('/api/buy-now', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ listingId: l.id, buyer: $('d-name').value }) });
   const d = await r.json();
-  if (!r.ok) return msg(d.error || 'Buy Now failed.', false);
+  if (!r.ok) {
+    if (d.needsCard) return promptCard(buyNow);
+    return msg(d.error || 'Buy Now failed.', false);
+  }
   msg(`You got it! Order #${d.order.id}: $${Number(d.order.winningBid).toFixed(2)} with FREE shipping. (Test mode — no card was charged.) The seller ships with a prepaid label; your money is held until delivery, then a 3-day inspection window runs before payout.`, true);
   load();
-};
+}
+$('d-buybtn').onclick = buyNow;
 $('q').addEventListener('input', (e) => { state.q = e.target.value; load(); });
 $('clear').onclick = (e) => { e.preventDefault(); Object.assign(state, { q: '', size: '', style: '', shape: '', length: '' }); $('q').value = ''; load(); };
 
