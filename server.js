@@ -379,7 +379,7 @@ async function start() {
   }
   server.listen(PORT, () => {
     console.log(`Nailed by Kandi Auction (public build) listening on http://localhost:${PORT}`);
-    console.log(`Payments: ${stripe.demoMode ? 'DEMO MODE (no Stripe keys — simulated)' : 'Stripe TEST MODE'}`);
+    console.log(`Payments: ${stripe.demoMode ? 'DEMO MODE (no Stripe keys — simulated)' : (stripe.testMode ? 'Stripe TEST MODE' : 'Stripe LIVE MODE')}`);
   });
 }
 start();
