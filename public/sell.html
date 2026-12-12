@@ -24,7 +24,7 @@
   <div id="msg"></div>
 
   <h2 style="color:var(--rose)">Step 1 — Verify as a seller</h2>
-  <p>Before you can list, you must complete seller verification (ID + bank) through Stripe — that's how you get paid. <span class="note">(Test mode: verification is simulated locally until Stripe Connect is activated at launch.)</span></p>
+  <p>Before you can list, you must complete seller verification (ID + bank) through Stripe — that's how you get paid. <span class="note">(Test mode: verification runs through Stripe's hosted onboarding using test data — no real ID or bank details. Your listing gate opens when Stripe reports your transfer and payout capabilities active.)</span></p>
   <form class="sell" id="verify-form">
     <label>Your seller / shop name <input id="v-seller" required></label>
     <label>Email — Stripe uses this for your verification and payout notices <input id="v-email" type="email" required placeholder="you@example.com"></label>
