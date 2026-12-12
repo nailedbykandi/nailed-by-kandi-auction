@@ -1,0 +1,57 @@
+:root{
+  --cream:#F7EEE9; --marble:#FBF6F2; --rose:#9E2A4A; --rose-soft:#C4557B;
+  --gold:#B98A2F; --gold-soft:#D4AF37; --ink:#33222A; --muted:#7A6670;
+  --card:#FFFFFF; --line:#EAD9D2;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Georgia,'Times New Roman',serif;background:var(--cream);color:var(--ink)}
+a{color:var(--rose)}
+header.site{background:linear-gradient(180deg,#FFFDFB,var(--marble));border-bottom:2px solid var(--gold-soft);padding:18px 16px 12px;text-align:center}
+header.site h1{margin:0;font-size:30px;color:var(--rose);letter-spacing:.5px}
+header.site .motto{color:var(--gold);font-style:italic;margin-top:2px}
+nav.main{display:flex;gap:16px;justify-content:center;padding:10px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap}
+nav.main a{text-decoration:none;font-weight:bold}
+.testmode{background:#FFF3CD;border:1px solid var(--gold-soft);color:#6B5510;text-align:center;padding:8px 12px;font-size:14px}
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+.filters{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:16px}
+.filters h2{margin:0 0 8px;font-size:19px;color:var(--rose)}
+.filters input[type=search]{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font-size:15px;margin-bottom:10px}
+.facet{margin:6px 0}
+.facet .label{font-weight:bold;margin-right:8px;color:var(--muted);font-size:14px}
+.chip{display:inline-block;margin:3px 4px 3px 0;padding:5px 11px;border:1px solid var(--rose-soft);border-radius:999px;background:#fff;color:var(--rose);cursor:pointer;font-size:14px}
+.chip.on{background:var(--rose);color:#fff}
+.chip .n{opacity:.75;font-size:12px}
+.showing{color:var(--muted);font-size:14px;margin-top:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.card img{width:100%;height:220px;object-fit:cover;background:var(--marble)}
+.card .body{padding:12px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.card h3{margin:0;font-size:16px;line-height:1.3}
+.meta{font-size:13px;color:var(--muted)}
+.badge{display:inline-block;background:var(--gold-soft);color:#4A3803;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:bold}
+.badge.held{background:#F3D9E2;color:var(--rose)}
+.price{font-size:15px}
+.price b{color:var(--rose)}
+.btn{border:0;border-radius:8px;padding:9px 12px;cursor:pointer;font-size:15px;font-weight:bold}
+.btn.buy{background:var(--rose);color:#fff}
+.btn.bid{background:#fff;border:1px solid var(--rose);color:var(--rose)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.gold{background:var(--gold-soft);color:#4A3803}
+.card .actions{display:flex;gap:8px;margin-top:auto}
+dialog{border:1px solid var(--line);border-radius:14px;max-width:640px;width:94%;padding:0}
+dialog .body{padding:18px 20px}
+dialog img{width:100%;max-height:340px;object-fit:cover}
+form.sell{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px}
+form.sell label{display:block;margin:10px 0 4px;font-weight:bold;font-size:14px}
+form.sell input,form.sell select,form.sell textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font-size:15px}
+form.sell .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.note{font-size:13px;color:var(--muted)}
+table.tiers{border-collapse:collapse;width:100%;background:#fff}
+table.tiers th,table.tiers td{border:1px solid var(--line);padding:8px 10px;text-align:left}
+table.tiers th{background:var(--marble);color:var(--rose)}
+.doc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px 26px;line-height:1.55}
+.doc h1{color:var(--rose)} .doc h2{color:var(--rose);margin-top:22px}
+footer.site{text-align:center;color:var(--muted);padding:24px 12px;font-size:14px}
+.msg{padding:10px 12px;border-radius:8px;margin:10px 0;font-size:14px}
+.msg.ok{background:#E7F5E9;border:1px solid #9CCC9C}
+.msg.err{background:#FDECEC;border:1px solid #E5A3A3}
