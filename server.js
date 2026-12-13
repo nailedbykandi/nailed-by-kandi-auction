@@ -166,6 +166,42 @@ const server = http.createServer(async (req, res) => {
       }));
     }
 
+    if (url.pathname === '/api/admin/rewrite-media' && req.method === 'POST') {
+      // One-time media migration (2026-12-13): re-point listing photos from
+      // Shopify product-media URLs to standalone Shopify Files URLs, blank
+      // the store productUrl (the frontend hides the store link line when
+      // empty), and swap the store cross-promo sentence in descriptions.
+      // The mapping is committed at data/media-rewrite-map.json. DISABLED
+      // unless ADMIN_TOKEN is set in the environment AND the caller sends
+      // it back in the x-admin-token header — remove the env var after use.
+      const adminToken = process.env.ADMIN_TOKEN;
+      if (!adminToken || req.headers['x-admin-token'] !== adminToken) {
+        return json(res, 401, { error: 'Unauthorized.' });
+      }
+      let mediaMap;
+      try {
+        mediaMap = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'media-rewrite-map.json'), 'utf8'));
+      } catch (err) {
+        return json(res, 500, { error: `media-rewrite-map.json unreadable: ${err && err.message || err}` });
+      }
+      const OLD_SENTENCE = 'Also listed at nailedbykandi.com while it lasts — once this set is gone, it\'s gone.';
+      const NEW_SENTENCE = 'One of a kind — when it\'s gone, it\'s gone.';
+      let listingsUpdated = 0;
+      let fieldsChanged = 0;
+      for (const l of db.listings) {
+        const m = mediaMap[String(l.id)];
+        if (!m) continue;
+        let touched = false;
+        if (m.image && l.image !== m.image) { l.image = m.image; fieldsChanged++; touched = true; }
+        if (Array.isArray(m.images) && JSON.stringify(l.images || []) !== JSON.stringify(m.images)) { l.images = m.images.slice(); fieldsChanged++; touched = true; }
+        if (l.productUrl) { l.productUrl = ''; fieldsChanged++; touched = true; }
+        if (l.description && l.description.includes(OLD_SENTENCE)) { l.description = l.description.split(OLD_SENTENCE).join(NEW_SENTENCE); fieldsChanged++; touched = true; }
+        if (touched) listingsUpdated++;
+      }
+      store.save(db);
+      return json(res, 200, { ok: true, listingsUpdated, fieldsChanged });
+    }
+
     if (url.pathname === '/api/buyers/card-setup' && req.method === 'POST') {
       // Buyer card-on-file setup: returns whether this buyer already has a
       // card with Stripe, plus the SetupIntent client secret the browser
